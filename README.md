@@ -7,6 +7,8 @@ A responsive blog app built with HTML, CSS, and JavaScript, connected to a Node.
 - Create accounts and sign in with validated credentials.
 - Hash passwords with bcrypt; never return password hashes from the API.
 - Protect account and blog-management routes with 8-hour JWT bearer tokens.
+- Show the signed-in writer's name and email on the private dashboard; signing out clears the local session.
+- Load dashboard data only through authenticated, owner-scoped API routes.
 - Create, update, and delete your own drafts and published stories.
 - Edit or delete stories from the dashboard; edits preserve draft or published status.
 - Search published stories by title, category, introduction, or story text.

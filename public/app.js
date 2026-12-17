@@ -172,6 +172,12 @@ async function initDashboard() {
   try {
     const [{ user }, result] = await Promise.all([api("/auth/me"), api("/blogs/mine")]);
     setGreeting(user);
+    const profileName = document.querySelector("#profile-name");
+    const profileEmail = document.querySelector("#profile-email");
+    const profileAvatar = document.querySelector("#profile-avatar");
+    if (profileName) profileName.textContent = user.name;
+    if (profileEmail) profileEmail.textContent = user.email;
+    if (profileAvatar) profileAvatar.textContent = user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     stories = result.blogs;
     renderDashboard(stories);
   } catch (error) {
