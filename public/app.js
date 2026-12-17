@@ -148,7 +148,7 @@ function renderDashboard(stories, filter = "all") {
     list.innerHTML = `<div class="empty-state"><span class="empty-icon">✳</span><p class="eyebrow">${filter === "all" ? "A BLANK PAGE" : `NO ${filter.toUpperCase()} STORIES YET`}</p><h2>${filter === "all" ? "Your first story starts here." : "Nothing on this shelf yet."}</h2><p class="muted">${filter === "all" ? "Every good story begins with a first sentence." : "Try another shelf or write something new."}</p><a class="button button-dark" href="create-blog.html">Write a story <span>↗</span></a></div>`;
     return;
   }
-  list.innerHTML = visible.map((story) => `<article class="dashboard-story"><div class="story-initial">${escapeHTML(story.title.charAt(0).toUpperCase())}</div><div class="dashboard-story-copy"><p class="category">${escapeHTML(story.category)} <span>·</span> ${story.status === "published" ? "PUBLISHED" : "DRAFT"}</p><h2><a href="blog.html?id=${encodeURIComponent(story.id)}">${escapeHTML(story.title)}</a></h2><p class="muted">${escapeHTML(storyExcerpt(story))}</p></div><div class="dashboard-story-meta"><span class="status-pill ${story.status}">${story.status === "published" ? "Published" : "Draft"}</span><time>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time><button class="delete-story" data-story-id="${escapeHTML(story.id)}" aria-label="Delete ${escapeHTML(story.title)}">×</button></div></article>`).join("");
+  list.innerHTML = visible.map((story) => `<article class="dashboard-story"><div class="story-initial">${escapeHTML(story.title.charAt(0).toUpperCase())}</div><div class="dashboard-story-copy"><p class="category">${escapeHTML(story.category)} <span>·</span> ${story.status === "published" ? "PUBLISHED" : "DRAFT"}</p><h2><a href="blog.html?id=${encodeURIComponent(story.id)}">${escapeHTML(story.title)}</a></h2><p class="muted">${escapeHTML(storyExcerpt(story))}</p></div><div class="dashboard-story-meta"><span class="status-pill ${story.status}">${story.status === "published" ? "Published" : "Draft"}</span><time>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time><a class="edit-story" href="create-blog.html?id=${encodeURIComponent(story.id)}" aria-label="Edit ${escapeHTML(story.title)}">Edit</a><button class="delete-story" data-story-id="${escapeHTML(story.id)}" aria-label="Delete ${escapeHTML(story.title)}">×</button></div></article>`).join("");
   list.querySelectorAll(".delete-story").forEach((button) => button.addEventListener("click", async () => {
     if (!window.confirm("Delete this story? This cannot be undone.")) return;
     button.disabled = true;
@@ -191,11 +191,35 @@ async function initEditor() {
   if (!form) return;
   if (!requireSession()) return;
   signOut();
+  const storyId = new URLSearchParams(window.location.search).get("id");
+  const isEditing = Boolean(storyId);
+  const titleField = form.querySelector("#story-title");
+  const categoryField = form.querySelector("#story-category");
+  const excerptField = form.querySelector("#story-excerpt");
   try {
     const { user } = await api("/auth/me");
     setGreeting(user);
-  } catch {
+    if (isEditing) {
+      const { blog } = await api(`/blogs/${encodeURIComponent(storyId)}`);
+      const heading = document.querySelector(".editor-heading");
+      document.title = "Edit your story — Commonplace";
+      heading.querySelector(".eyebrow").textContent = "EDIT YOUR STORY";
+      heading.querySelector("h1").innerHTML = "Make it <em>better.</em>";
+      heading.querySelector("p:last-child").textContent = "Update your story, then save it as a draft or publish it.";
+      titleField.value = blog.title;
+      if (![...categoryField.options].some((option) => option.value === blog.category)) {
+        categoryField.add(new Option(blog.category, blog.category));
+      }
+      categoryField.value = blog.category;
+      excerptField.value = blog.excerpt || "";
+      form.querySelector("#story-body").value = blog.body;
+      form.querySelector('button[value="draft"]').textContent = "Save draft changes";
+      form.querySelector('button[value="published"]').innerHTML = "Save and publish <span>↗</span>";
+      document.querySelector(".editor-heading .eyebrow").textContent = `EDITING ${blog.status.toUpperCase()}`;
+    }
+  } catch (error) {
     if (!getToken()) window.location.href = "login.html";
+    else setFeedback(form, error.message);
     return;
   }
   const bodyField = form.querySelector("#story-body");
@@ -211,8 +235,8 @@ async function initEditor() {
     const submitButtons = [...form.querySelectorAll("button[type=submit]")];
     submitButtons.forEach((button) => setLoading(button, true));
     try {
-      await api("/blogs", {
-        method: "POST",
+      await api(isEditing ? `/blogs/${encodeURIComponent(storyId)}` : "/blogs", {
+        method: isEditing ? "PATCH" : "POST",
         body: JSON.stringify({
           title: formData.get("title"), category: formData.get("category"),
           excerpt: formData.get("excerpt"), body: formData.get("body"), status: submitter?.value || "published",
@@ -239,12 +263,33 @@ async function renderHomeStories() {
   if (!grid) return;
   try {
     const { blogs } = await api("/blogs");
-    grid.replaceChildren();
-    if (!blogs.length) {
-      grid.innerHTML = `<p class="muted">No published stories yet. Be the first to <a href="register.html">write one</a>.</p>`;
-      return;
+    const search = document.querySelector("#story-search");
+    const categoryFilter = document.querySelector("#story-category-filter");
+    if (categoryFilter) {
+      [...new Set(blogs.map((blog) => blog.category).filter(Boolean))].sort().forEach((category) => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categoryFilter.append(option);
+      });
     }
-    blogs.forEach((story, index) => grid.append(renderHomeStory(story, index)));
+    const renderFiltered = () => {
+      const term = search?.value.trim().toLocaleLowerCase() || "";
+      const category = categoryFilter?.value || "all";
+      const filtered = blogs.filter((blog) => (category === "all" || blog.category === category)
+        && (!term || `${blog.title} ${blog.category} ${blog.excerpt} ${blog.body}`.toLocaleLowerCase().includes(term)));
+      grid.replaceChildren();
+      if (!filtered.length) {
+        grid.innerHTML = blogs.length
+          ? `<p class="muted">No stories match those filters. Try another search or category.</p>`
+          : `<p class="muted">No published stories yet. Be the first to <a href="register.html">write one</a>.</p>`;
+        return;
+      }
+      filtered.forEach((story, index) => grid.append(renderHomeStory(story, index)));
+    };
+    search?.addEventListener("input", renderFiltered);
+    categoryFilter?.addEventListener("change", renderFiltered);
+    renderFiltered();
   } catch (error) {
     console.error("Could not load published stories:", error.message);
     grid.innerHTML = `<p class="muted">Stories are temporarily unavailable. Please refresh in a moment.</p>`;

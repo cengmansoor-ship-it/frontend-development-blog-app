@@ -8,6 +8,9 @@ A responsive blog app built with HTML, CSS, and JavaScript, connected to a Node.
 - Hash passwords with bcrypt; never return password hashes from the API.
 - Protect account and blog-management routes with 8-hour JWT bearer tokens.
 - Create, update, and delete your own drafts and published stories.
+- Edit or delete stories from the dashboard; edits preserve draft or published status.
+- Search published stories by title, category, introduction, or story text.
+- Filter the home page by the categories present in published stories.
 - Retrieve every published blog from MongoDB and show it on the home page.
 - Open an individual blog on its own detail page.
 - Hide drafts from public lists and detail pages; only the owner can open a draft.
