@@ -1,23 +1,24 @@
 # Commonplace — Full-Stack Blog Application
 
-Commonplace is a responsive blog platform for discovering stories and managing your own writing. It pairs a mobile-friendly HTML, CSS, and JavaScript interface with a Node.js and Express API backed by MongoDB.
+Commonplace is a responsive blog platform for discovering stories and managing your own writing. It combines a mobile-friendly HTML, CSS, and JavaScript interface with a Node.js and Express API backed by SQLite.
 
 ## Features
 
 - Responsive home, sign-in, registration, dashboard, editor, and story detail pages.
 - User registration and login with bcrypt password hashing and JWT authentication.
-- Private dashboard that shows only the signed-in user's stories and profile.
+- A private dashboard showing only the signed-in user's profile and stories.
 - Full create, read, update, and delete support for drafts and published stories.
 - Public story browsing with search and category filters.
 - Owner checks for editing, deleting, and reading unpublished drafts.
 - Request validation, Helmet security headers, and sign-in rate limiting.
+- SQLite stores users and blog posts in a local database file.
 - Render Blueprint for repeatable deployment of the web service.
 
 ## Technology
 
 - Frontend: HTML, CSS, vanilla JavaScript
 - Server: Node.js 22+, Express 5
-- Database: MongoDB with Mongoose
+- Database: SQLite with better-sqlite3
 - Authentication: JWT and bcryptjs
 - Hosting configuration: Render
 
@@ -26,30 +27,28 @@ Commonplace is a responsive blog platform for discovering stories and managing y
 ### Requirements
 
 - Node.js 22 or later and npm
-- A local MongoDB server or a MongoDB Atlas cluster
 
 ### Setup
 
 1. Install packages with `npm install`.
 2. Copy `.env.example` to `.env`.
-3. Set `MONGODB_URI` to your MongoDB connection string.
+3. Set `DATABASE_PATH` to the SQLite file location, or keep `./data/commonplace.sqlite`.
 4. Set `JWT_SECRET` to a private random string of at least 32 characters.
 5. Start the app with `npm run dev`.
 6. Visit [http://localhost:3000](http://localhost:3000).
 
-Use `npm start` to run the production start command locally. Keep `.env` and `node_modules/` out of Git. Never commit database credentials or signing secrets.
+The database and its parent folder are created automatically. Use `npm start` to run the production start command. Keep `.env`, `node_modules/`, and SQLite database files out of Git. Never commit signing secrets.
 
 ## Deploy to Render
 
-The included [`render.yaml`](render.yaml) configures the app as a Node web service and generates a private JWT secret. MongoDB is managed separately, so you need a MongoDB Atlas connection string before the service can start.
+The included [`render.yaml`](render.yaml) configures the app as a free Node web service. SQLite is a local file database, so it does not need a MongoDB connection URI. The app creates `./data/commonplace.sqlite` on first start, and Render generates `JWT_SECRET` automatically.
 
-1. Create a MongoDB Atlas cluster and database user, then copy the app's connection string. Replace the username, password, and database name in the string with your values.
-2. In Atlas Network Access, allow connections from the deployment service. Restrict this to known outbound IP addresses where available; if your hosting plan does not provide fixed outbound addresses, review Atlas's network access options before allowing broad access.
-3. In Render, choose **New → Blueprint** and connect this GitHub repository. Render reads `render.yaml` and asks for `MONGODB_URI`.
-4. Paste the Atlas connection string into Render's environment variable prompt. Render generates `JWT_SECRET` automatically.
-5. Create the Blueprint and wait for the first deploy. Open the generated `onrender.com` URL and check `/api/health` for the database connection status.
+1. In Render, choose **New → Blueprint** and connect this GitHub repository, or enter its public URL.
+2. Choose the `main` branch and keep the Blueprint path as `render.yaml`.
+3. Create the Blueprint and wait for the service deploy.
+4. Open the generated `onrender.com` URL. Check `/api/health`; a successful response includes `"database":"connected"` and `"engine":"SQLite"`.
 
-If the Blueprint has already been created, add or update `MONGODB_URI` under the service's **Environment** settings, then redeploy. Do not put the connection string in this repository.
+**Data persistence:** Render's free web services use an ephemeral filesystem. SQLite data is lost when the service restarts, spins down, or redeploys. For persistent production data on Render, use a paid service with a persistent disk mounted at `/var/data`, and set `DATABASE_PATH=/var/data/commonplace.sqlite`. See [Render's free instance limits](https://render.com/docs/free) and [persistent disk setup](https://render.com/docs/disks).
 
 ## API reference
 
@@ -57,7 +56,7 @@ All request and response bodies use JSON. Protected routes use `Authorization: B
 
 | Method | Route | Access | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | Report API and database connection status |
+| `GET` | `/api/health` | Public | Report API and SQLite connection status |
 | `POST` | `/api/auth/register` | Public | Create an account and return a token |
 | `POST` | `/api/auth/login` | Public | Sign in and return a token |
 | `GET` | `/api/auth/me` | Signed in | Get the current user's profile |
@@ -76,4 +75,4 @@ Story body: `{"title":"A Small Discovery","category":"Field notes","excerpt":"A 
 
 ## Security
 
-Passwords are hashed with bcrypt, authenticated routes verify JWTs, and story operations are scoped to their owner. The frontend stores the short-lived token in `localStorage`; for higher-security production use, consider moving authentication to secure HTTP-only cookies. Keep secrets in environment variables and configure MongoDB network access carefully.
+Passwords are hashed with bcrypt, authenticated routes verify JWTs, and story operations are scoped to their owner. The frontend stores the short-lived token in `localStorage`; for higher-security production use, consider moving authentication to secure HTTP-only cookies. Keep the JWT secret outside Git and protect the SQLite file with appropriate filesystem access.
