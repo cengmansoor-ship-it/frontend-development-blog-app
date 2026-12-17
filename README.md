@@ -1,33 +1,52 @@
-# Commonplace — Frontend Blog Application
+# Commonplace — Blog App and REST API
 
-A responsive, beginner-friendly blog interface built with plain HTML, CSS, and JavaScript.
+A responsive blog app built with HTML, CSS, and JavaScript, connected to a Node.js and Express API. The backend stores users and blog posts in SQLite.
 
-## Pages
+## Features
 
-- **Discover** (`index.html`): featured story, latest stories, and newsletter sign-up.
-- **Sign in** (`login.html`): local demo account sign-in.
-- **Create account** (`register.html`): stores a demo account in browser storage.
-- **My writing** (`dashboard.html`): filter published stories and drafts; delete stories.
-- **Write a story** (`create-blog.html`): write, publish, or save a draft.
+- Register and sign in with validated email and password fields.
+- Hash passwords with bcrypt; authenticated routes use 8-hour JWT bearer tokens.
+- Create stories as drafts or publish them.
+- View public published stories and each signed-in author's own stories.
+- Delete your own stories; edit support is available through the API.
+- Keep data in a local SQLite database at `data/commonplace.sqlite`.
+- Serve the frontend and API from one origin.
+- Add rate limits to registration and login requests.
 
-## Run it locally
+## Run locally
 
-Open `index.html` in a browser, or use a small local web server from this folder, for example:
+Requirements: Node.js 22 or newer and npm.
 
-```sh
-npx serve .
-```
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env`.
+3. Replace `JWT_SECRET` in `.env` with a random value of at least 32 characters.
+4. Start the development server: `npm run dev`
+5. Open `http://localhost:3000`.
 
-## Beginner notes
+Use `npm start` to start the server without file watching. SQLite creates its database folder and file on first start. Keep `.env`, `data/`, and `node_modules/` out of Git.
 
-- **HTML** provides each page's structure and accessible form labels.
-- **CSS** handles the layout, colors, responsive breakpoints, and illustrations.
-- **JavaScript** handles the menu, account demo, story editor, filters, and browser storage.
-- Accounts and posts are saved only in the current browser using `localStorage`. This is a frontend demonstration; it does not have a secure server or real multi-user authentication.
+## REST API
 
-## Module objectives covered
+All request and response bodies use JSON. Authenticated routes expect `Authorization: Bearer <token>`.
 
-1. The README explains how to open and run the local project.
-2. The project uses HTML, CSS, and JavaScript without a framework.
-3. The layout adapts for mobile and desktop screens.
-4. All five requested pages are included.
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Check that the API is running |
+| `POST` | `/api/auth/register` | Public | Create an account and return a token |
+| `POST` | `/api/auth/login` | Public | Verify credentials and return a token |
+| `GET` | `/api/auth/me` | Signed in | Return the current account |
+| `GET` | `/api/blogs` | Public | List published stories (`?limit=1..50`) |
+| `GET` | `/api/blogs/mine` | Signed in | List the current author's stories |
+| `POST` | `/api/blogs` | Signed in | Create a draft or published story |
+| `PATCH` | `/api/blogs/:id` | Owner | Update one of your stories |
+| `DELETE` | `/api/blogs/:id` | Owner | Delete one of your stories |
+
+Registration body: `{"name":"A Writer","email":"writer@example.com","password":"at-least-8-characters"}`
+
+Login body: `{"email":"writer@example.com","password":"at-least-8-characters"}`
+
+Create story body: `{"title":"A Small Discovery","category":"Field notes","excerpt":"A short introduction","body":"The story goes here.","status":"draft"}`. Set `status` to `published` to publish it. The frontend sends these requests directly to the API.
+
+## Learning notes
+
+The frontend saves its short-lived JWT in `localStorage` so the beginner app can attach it to API requests. For a public production service, use HTTPS, a managed secret, secure HTTP-only cookies, and a production database/hosting plan. This project is an educational local app and does not include password reset, email verification, or deployment.

@@ -1,0 +1,255 @@
+const SESSION = { token: "commonplace-token", user: "commonplace-user" };
+
+function getToken() { return localStorage.getItem(SESSION.token); }
+function getUser() {
+  try { return JSON.parse(localStorage.getItem(SESSION.user)); } catch { return null; }
+}
+function saveSession({ token, user }) {
+  localStorage.setItem(SESSION.token, token);
+  localStorage.setItem(SESSION.user, JSON.stringify(user));
+}
+function clearSession() {
+  localStorage.removeItem(SESSION.token);
+  localStorage.removeItem(SESSION.user);
+}
+
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...options.headers };
+  if (getToken()) headers.Authorization = `Bearer ${getToken()}`;
+  const response = await fetch(`/api${path}`, { ...options, headers });
+  if (response.status === 204) return null;
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401 && getToken()) clearSession();
+    throw new Error(payload.error || "The server could not complete that request.");
+  }
+  return payload;
+}
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
+}
+
+function setFeedback(form, message, kind = "error") {
+  const feedback = form.querySelector(".form-feedback");
+  if (!feedback) return;
+  feedback.textContent = message;
+  feedback.className = `form-feedback ${kind}`;
+}
+
+function initMenu() {
+  const toggle = document.querySelector(".menu-toggle");
+  const nav = document.querySelector(".main-nav");
+  if (!toggle || !nav) return;
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    nav.classList.toggle("nav-open", open);
+  });
+}
+
+function initNewsletter() {
+  const form = document.querySelector(".newsletter-form");
+  if (!form) return;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.innerHTML = "You're on the list <span>✓</span>";
+    button.disabled = true;
+    form.querySelector(".form-note").textContent = "Thanks for joining us. Look out for a note soon.";
+  });
+}
+
+function setLoading(button, loading) {
+  if (!button) return;
+  if (loading) {
+    button.dataset.originalHTML = button.innerHTML;
+    button.disabled = true;
+    button.textContent = "Please wait…";
+  } else {
+    button.disabled = false;
+    if (button.dataset.originalHTML) button.innerHTML = button.dataset.originalHTML;
+  }
+}
+
+function setGreeting(user) {
+  const greeting = document.querySelector("#user-greeting");
+  if (greeting && user?.name) greeting.textContent = `Hello, ${user.name.split(" ")[0]}`;
+}
+
+function initAuth() {
+  const registerForm = document.querySelector("#register-form");
+  if (registerForm) registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = registerForm.querySelector("button[type=submit]");
+    setLoading(submit, true);
+    try {
+      const form = new FormData(registerForm);
+      const session = await api("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ name: form.get("name"), email: form.get("email"), password: form.get("password") }),
+      });
+      saveSession(session);
+      window.location.href = "dashboard.html";
+    } catch (error) {
+      setFeedback(registerForm, error.message);
+      setLoading(submit, false);
+    }
+  });
+
+  const loginForm = document.querySelector("#login-form");
+  if (loginForm) loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = loginForm.querySelector("button[type=submit]");
+    setLoading(submit, true);
+    try {
+      const form = new FormData(loginForm);
+      const session = await api("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
+      });
+      saveSession(session);
+      window.location.href = "dashboard.html";
+    } catch (error) {
+      setFeedback(loginForm, error.message);
+      setLoading(submit, false);
+    }
+  });
+}
+
+function requireSession() {
+  if (!getToken()) {
+    window.location.href = "login.html";
+    return false;
+  }
+  return true;
+}
+
+function signOut() {
+  document.querySelectorAll(".signout-button").forEach((button) => button.addEventListener("click", () => {
+    clearSession();
+    window.location.href = "index.html";
+  }));
+}
+
+function storyExcerpt(story) {
+  return story.excerpt || story.body.slice(0, 115) + (story.body.length > 115 ? "…" : "");
+}
+
+function renderDashboard(stories, filter = "all") {
+  const list = document.querySelector("#dashboard-stories");
+  const published = stories.filter((story) => story.status === "published").length;
+  const drafts = stories.length - published;
+  document.querySelector("#all-count").textContent = stories.length;
+  document.querySelector("#published-count").textContent = published;
+  document.querySelector("#draft-count").textContent = drafts;
+  const visible = stories.filter((story) => filter === "all" || story.status === filter);
+  if (!visible.length) {
+    list.innerHTML = `<div class="empty-state"><span class="empty-icon">✳</span><p class="eyebrow">${filter === "all" ? "A BLANK PAGE" : `NO ${filter.toUpperCase()} STORIES YET`}</p><h2>${filter === "all" ? "Your first story starts here." : "Nothing on this shelf yet."}</h2><p class="muted">${filter === "all" ? "Every good story begins with a first sentence." : "Try another shelf or write something new."}</p><a class="button button-dark" href="create-blog.html">Write a story <span>↗</span></a></div>`;
+    return;
+  }
+  list.innerHTML = visible.map((story) => `<article class="dashboard-story"><div class="story-initial">${escapeHTML(story.title.charAt(0).toUpperCase())}</div><div class="dashboard-story-copy"><p class="category">${escapeHTML(story.category)} <span>·</span> ${story.status === "published" ? "PUBLISHED" : "DRAFT"}</p><h2>${escapeHTML(story.title)}</h2><p class="muted">${escapeHTML(storyExcerpt(story))}</p></div><div class="dashboard-story-meta"><span class="status-pill ${story.status}">${story.status === "published" ? "Published" : "Draft"}</span><time>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time><button class="delete-story" data-story-id="${escapeHTML(story.id)}" aria-label="Delete ${escapeHTML(story.title)}">×</button></div></article>`).join("");
+  list.querySelectorAll(".delete-story").forEach((button) => button.addEventListener("click", async () => {
+    if (!window.confirm("Delete this story? This cannot be undone.")) return;
+    button.disabled = true;
+    try {
+      await api(`/blogs/${encodeURIComponent(button.dataset.storyId)}`, { method: "DELETE" });
+      stories = stories.filter((story) => story.id !== button.dataset.storyId);
+      renderDashboard(stories, filter);
+    } catch (error) {
+      window.alert(error.message);
+      button.disabled = false;
+    }
+  }));
+}
+
+async function initDashboard() {
+  if (!document.querySelector("#dashboard-stories")) return;
+  if (!requireSession()) return;
+  signOut();
+  let stories = [];
+  let filter = "all";
+  try {
+    const [{ user }, result] = await Promise.all([api("/auth/me"), api("/blogs/mine")]);
+    setGreeting(user);
+    stories = result.blogs;
+    renderDashboard(stories);
+  } catch (error) {
+    if (!getToken()) window.location.href = "login.html";
+    else document.querySelector("#dashboard-stories").innerHTML = `<p class="muted">${escapeHTML(error.message)}</p>`;
+  }
+  document.querySelectorAll(".tab-button").forEach((button) => button.addEventListener("click", () => {
+    document.querySelector(".tab-button.active")?.classList.remove("active");
+    button.classList.add("active");
+    filter = button.dataset.filter;
+    renderDashboard(stories, filter);
+  }));
+}
+
+async function initEditor() {
+  const form = document.querySelector("#story-form");
+  if (!form) return;
+  if (!requireSession()) return;
+  signOut();
+  try {
+    const { user } = await api("/auth/me");
+    setGreeting(user);
+  } catch {
+    if (!getToken()) window.location.href = "login.html";
+    return;
+  }
+  const bodyField = form.querySelector("#story-body");
+  const wordCount = form.querySelector("#word-count");
+  bodyField.addEventListener("input", () => {
+    const words = bodyField.value.trim().split(/\s+/).filter(Boolean).length;
+    wordCount.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(form);
+    const submitter = event.submitter;
+    const submitButtons = [...form.querySelectorAll("button[type=submit]")];
+    submitButtons.forEach((button) => setLoading(button, true));
+    try {
+      await api("/blogs", {
+        method: "POST",
+        body: JSON.stringify({
+          title: formData.get("title"), category: formData.get("category"),
+          excerpt: formData.get("excerpt"), body: formData.get("body"), status: submitter?.value || "published",
+        }),
+      });
+      window.location.href = "dashboard.html";
+    } catch (error) {
+      setFeedback(form, error.message);
+      submitButtons.forEach((button) => setLoading(button, false));
+    }
+  });
+}
+
+function renderHomeStory(story, index = 0) {
+  const card = document.createElement("article");
+  card.className = "story-card user-story-card";
+  const readTime = Math.max(1, Math.ceil(story.body.split(/\s+/).length / 200));
+  card.innerHTML = `<div class="user-story-art art-tone-${(index % 3) + 1}"><span>c.</span></div><div class="story-body"><p class="category">${escapeHTML(story.category)} <span>·</span> ${readTime} MIN</p><h3>${escapeHTML(story.title)}</h3><p class="muted">${escapeHTML(storyExcerpt(story))}</p><div class="story-meta"><span>By ${escapeHTML(story.author.name)}</span><span>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></div></div>`;
+  return card;
+}
+
+async function renderHomeStories() {
+  const grid = document.querySelector("#story-grid");
+  if (!grid) return;
+  try {
+    const { blogs } = await api("/blogs?limit=6");
+    blogs.slice().reverse().forEach((story, index) => grid.prepend(renderHomeStory(story, index)));
+  } catch (error) {
+    console.error("Could not load published stories:", error.message);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initMenu();
+  initNewsletter();
+  initAuth();
+  initDashboard();
+  initEditor();
+  renderHomeStories();
+});
