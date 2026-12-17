@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Commonplace — a quiet corner of the internet for thoughtful stories.">
+  <title>Commonplace — Stories worth keeping</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="home">
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html"><span class="brand-mark">c.</span><span>commonplace</span></a>
+      <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="index.html">Discover</a>
+        <a class="nav-link" href="dashboard.html">My writing</a>
+      </nav>
+      <div class="header-actions"><a class="text-link" href="login.html">Sign in</a><a class="button button-dark button-small" href="register.html">Get started <span>↗</span></a></div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> A little space to think</p>
+          <h1>Stories worth<br><em>keeping.</em></h1>
+          <p class="hero-description">A home for ideas, observations, and the things you learn along the way. Read something thoughtful. Share something true.</p>
+          <a class="button button-dark" href="register.html">Start writing <span>↗</span></a>
+          <div class="hero-note"><div class="avatar-stack"><span>J</span><span>M</span><span>A</span></div><span>Made for curious minds</span></div>
+        </div>
+        <div class="hero-art" aria-label="Illustrated open book with leaves">
+          <div class="art-sun"></div><div class="art-stem stem-one"></div><div class="art-stem stem-two"></div><div class="art-leaf leaf-one"></div><div class="art-leaf leaf-two"></div><div class="art-leaf leaf-three"></div>
+          <div class="book-shadow"></div><div class="open-book"><div class="book-page page-left"><span class="page-rule"></span><span class="page-rule short"></span><span class="page-rule"></span><span class="page-rule medium"></span></div><div class="book-page page-right"><span class="page-rule"></span><span class="page-rule medium"></span><span class="page-rule short"></span><span class="page-rule"></span></div></div>
+          <div class="art-caption">VOL. 01 &nbsp;·&nbsp; THE EVERYDAY</div>
+          <div class="art-stamp">✳<br><small>READ<br>SLOWLY</small></div>
+        </div>
+      </section>
+
+      <section class="featured-section section-wrap">
+        <div class="section-heading"><div><p class="eyebrow">THE EDITOR'S SHELF</p><h2>Worth your <em>time.</em></h2></div><a class="arrow-link" href="#latest">Browse all stories <span>↗</span></a></div>
+        <article class="featured-card">
+          <a class="feature-image image-garden" href="#latest" aria-label="Read The small joy of starting over"><span class="image-label">FIELD NOTES&nbsp; Nº 08</span><span class="image-plant plant-a"></span><span class="image-plant plant-b"></span><span class="image-plant plant-c"></span></a>
+          <div class="feature-copy"><p class="category">ESSAYS <span>·</span> 6 MIN READ</p><h3><a href="#latest">The small joy of<br>starting over</a></h3><p class="muted">Some beginnings are grand. The best ones are quiet: a fresh page, a clear morning, the decision to try again.</p><div class="author-row"><span class="author-avatar">E</span><span><strong>Elena Brooks</strong><small>April 12, 2025</small></span><button class="save-button" aria-label="Save story">♡</button></div></div>
+        </article>
+      </section>
+
+      <section class="latest-section section-wrap" id="latest">
+        <div class="section-heading compact"><div><p class="eyebrow">A GOOD PLACE TO BEGIN</p><h2>Latest stories</h2></div><a class="arrow-link" href="dashboard.html">Your reading list <span>↗</span></a></div>
+        <div class="story-grid" id="story-grid">
+          <article class="story-card"><a class="story-image image-window" href="#latest"><span class="window-sun"></span><span class="window-frame"></span></a><div class="story-body"><p class="category">LIVING WELL <span>·</span> 4 MIN</p><h3><a href="#latest">A slower kind of Sunday</a></h3><p class="muted">On making room for an afternoon with nowhere to be.</p><div class="story-meta"><span>By Oliver Chen</span><span>Apr 10</span></div></div></article>
+          <article class="story-card"><a class="story-image image-coffee" href="#latest"><span class="coffee-cup"></span><span class="coffee-steam"></span></a><div class="story-body"><p class="category">CREATIVE PRACTICE <span>·</span> 5 MIN</p><h3><a href="#latest">Make things before you're ready</a></h3><p class="muted">A note on unfinished work, and why it matters.</p><div class="story-meta"><span>By Maya Patel</span><span>Apr 08</span></div></div></article>
+          <article class="story-card"><a class="story-image image-coast" href="#latest"><span class="coast-sun"></span><span class="coast-horizon"></span><span class="coast-wave"></span></a><div class="story-body"><p class="category">TRAVEL NOTES <span>·</span> 7 MIN</p><h3><a href="#latest">The road that ends at the sea</a></h3><p class="muted">A weekend drive, a borrowed map, and a blue horizon.</p><div class="story-meta"><span>By Sam Rivera</span><span>Apr 05</span></div></div></article>
+        </div>
+      </section>
+
+      <section class="newsletter section-wrap"><div><p class="eyebrow">A LETTER FROM US</p><h2>Good reading,<br><em>occasionally.</em></h2></div><form class="newsletter-form"><label class="sr-only" for="newsletter-email">Your email address</label><input id="newsletter-email" type="email" placeholder="Your email address" required><button class="button button-dark" type="submit">Count me in <span>↗</span></button><p class="form-note">A small collection of good things. No noise, ever.</p></form><div class="newsletter-flower">✳</div></section>
+    </main>
+
+    <footer class="site-footer"><a class="brand" href="index.html"><span class="brand-mark">c.</span><span>commonplace</span></a><span>Ideas for the in-between moments.</span><div><a href="login.html">Sign in</a><a href="create-blog.html">Write a story</a></div><small>© 2025 Commonplace</small></footer>
+  </div>
+</body>
+</html>
