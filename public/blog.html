@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Read a story on Commonplace.">
+  <title>Story — Commonplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="detail.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="blog-detail">
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html"><span class="brand-mark">c.</span><span>commonplace</span></a>
+      <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="index.html#latest">Discover</a>
+        <a class="nav-link" href="dashboard.html">My writing</a>
+      </nav>
+      <div class="header-actions"><a class="button button-dark button-small" href="create-blog.html">Write a story <span>↗</span></a></div>
+    </header>
+
+    <main class="article-main">
+      <a class="back-link" href="index.html#latest">← Back to stories</a>
+      <article id="blog-detail" class="blog-detail" aria-live="polite">
+        <div class="detail-state"><p class="eyebrow">LOADING STORY</p><h1>Opening a page…</h1></div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand" href="index.html"><span class="brand-mark">c.</span><span>commonplace</span></a>
+      <span>Ideas for the in-between moments.</span>
+      <div><a href="index.html#latest">Discover</a><a href="create-blog.html">Write a story</a></div>
+      <small>© 2025 Commonplace</small>
+    </footer>
+  </div>
+</body>
+</html>

@@ -148,7 +148,7 @@ function renderDashboard(stories, filter = "all") {
     list.innerHTML = `<div class="empty-state"><span class="empty-icon">✳</span><p class="eyebrow">${filter === "all" ? "A BLANK PAGE" : `NO ${filter.toUpperCase()} STORIES YET`}</p><h2>${filter === "all" ? "Your first story starts here." : "Nothing on this shelf yet."}</h2><p class="muted">${filter === "all" ? "Every good story begins with a first sentence." : "Try another shelf or write something new."}</p><a class="button button-dark" href="create-blog.html">Write a story <span>↗</span></a></div>`;
     return;
   }
-  list.innerHTML = visible.map((story) => `<article class="dashboard-story"><div class="story-initial">${escapeHTML(story.title.charAt(0).toUpperCase())}</div><div class="dashboard-story-copy"><p class="category">${escapeHTML(story.category)} <span>·</span> ${story.status === "published" ? "PUBLISHED" : "DRAFT"}</p><h2>${escapeHTML(story.title)}</h2><p class="muted">${escapeHTML(storyExcerpt(story))}</p></div><div class="dashboard-story-meta"><span class="status-pill ${story.status}">${story.status === "published" ? "Published" : "Draft"}</span><time>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time><button class="delete-story" data-story-id="${escapeHTML(story.id)}" aria-label="Delete ${escapeHTML(story.title)}">×</button></div></article>`).join("");
+  list.innerHTML = visible.map((story) => `<article class="dashboard-story"><div class="story-initial">${escapeHTML(story.title.charAt(0).toUpperCase())}</div><div class="dashboard-story-copy"><p class="category">${escapeHTML(story.category)} <span>·</span> ${story.status === "published" ? "PUBLISHED" : "DRAFT"}</p><h2><a href="blog.html?id=${encodeURIComponent(story.id)}">${escapeHTML(story.title)}</a></h2><p class="muted">${escapeHTML(storyExcerpt(story))}</p></div><div class="dashboard-story-meta"><span class="status-pill ${story.status}">${story.status === "published" ? "Published" : "Draft"}</span><time>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time><button class="delete-story" data-story-id="${escapeHTML(story.id)}" aria-label="Delete ${escapeHTML(story.title)}">×</button></div></article>`).join("");
   list.querySelectorAll(".delete-story").forEach((button) => button.addEventListener("click", async () => {
     if (!window.confirm("Delete this story? This cannot be undone.")) return;
     button.disabled = true;
@@ -230,7 +230,7 @@ function renderHomeStory(story, index = 0) {
   const card = document.createElement("article");
   card.className = "story-card user-story-card";
   const readTime = Math.max(1, Math.ceil(story.body.split(/\s+/).length / 200));
-  card.innerHTML = `<div class="user-story-art art-tone-${(index % 3) + 1}"><span>c.</span></div><div class="story-body"><p class="category">${escapeHTML(story.category)} <span>·</span> ${readTime} MIN</p><h3>${escapeHTML(story.title)}</h3><p class="muted">${escapeHTML(storyExcerpt(story))}</p><div class="story-meta"><span>By ${escapeHTML(story.author.name)}</span><span>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></div></div>`;
+  card.innerHTML = `<div class="user-story-art art-tone-${(index % 3) + 1}"><span>c.</span></div><div class="story-body"><p class="category">${escapeHTML(story.category)} <span>·</span> ${readTime} MIN</p><h3><a href="blog.html?id=${encodeURIComponent(story.id)}">${escapeHTML(story.title)}</a></h3><p class="muted">${escapeHTML(storyExcerpt(story))}</p><div class="story-meta"><span>By ${escapeHTML(story.author?.name || "Commonplace writer")}</span><span>${new Date(story.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></div><a class="story-read-link" href="blog.html?id=${encodeURIComponent(story.id)}">Read story ↗</a></div>`;
   return card;
 }
 
@@ -238,10 +238,35 @@ async function renderHomeStories() {
   const grid = document.querySelector("#story-grid");
   if (!grid) return;
   try {
-    const { blogs } = await api("/blogs?limit=6");
-    blogs.slice().reverse().forEach((story, index) => grid.prepend(renderHomeStory(story, index)));
+    const { blogs } = await api("/blogs");
+    grid.replaceChildren();
+    if (!blogs.length) {
+      grid.innerHTML = `<p class="muted">No published stories yet. Be the first to <a href="register.html">write one</a>.</p>`;
+      return;
+    }
+    blogs.forEach((story, index) => grid.append(renderHomeStory(story, index)));
   } catch (error) {
     console.error("Could not load published stories:", error.message);
+    grid.innerHTML = `<p class="muted">Stories are temporarily unavailable. Please refresh in a moment.</p>`;
+  }
+}
+
+async function initBlogDetail() {
+  const page = document.querySelector("#blog-detail");
+  if (!page) return;
+  const id = new URLSearchParams(window.location.search).get("id");
+  if (!id) {
+    page.innerHTML = `<div class="detail-state"><p class="eyebrow">STORY NOT FOUND</p><h1>This page needs a story link.</h1><a class="button button-dark" href="index.html#latest">Browse stories <span>↗</span></a></div>`;
+    return;
+  }
+  try {
+    const { blog } = await api(`/blogs/${encodeURIComponent(id)}`);
+    const paragraphs = blog.body.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean)
+      .map((part) => `<p>${escapeHTML(part).replace(/\n/g, "<br>")}</p>`).join("");
+    document.title = `${blog.title} — Commonplace`;
+    page.innerHTML = `<header class="detail-header"><p class="eyebrow">${escapeHTML(blog.category)} <span>·</span> ${blog.status === "draft" ? "DRAFT" : "A COMMONPLACE STORY"}</p><h1>${escapeHTML(blog.title)}</h1>${blog.excerpt ? `<p class="detail-excerpt">${escapeHTML(blog.excerpt)}</p>` : ""}<div class="detail-byline"><span>By ${escapeHTML(blog.author?.name || "Commonplace writer")}</span><time>${new Date(blog.updatedAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</time></div></header><div class="detail-body">${paragraphs}</div>`;
+  } catch (error) {
+    page.innerHTML = `<div class="detail-state"><p class="eyebrow">STORY NOT FOUND</p><h1>This story isn't available.</h1><p class="muted">It may have been removed, or it may be a private draft.</p><a class="button button-dark" href="index.html#latest">Browse stories <span>↗</span></a></div>`;
   }
 }
 
@@ -252,4 +277,5 @@ document.addEventListener("DOMContentLoaded", () => {
   initDashboard();
   initEditor();
   renderHomeStories();
+  initBlogDetail();
 });
